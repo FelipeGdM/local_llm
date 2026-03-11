@@ -1,0 +1,42 @@
+services:
+  ollama:
+    image: ollama/ollama:rocm
+    container_name: ollama
+    restart: unless-stopped
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    volumes:
+      - ./ollama_data:/root/.ollama
+    ports:
+      - 11434:11434
+    environment:
+      - HSA_OVERRIDE_GFX_VERSION=11.0.0   # Change to match your GPU (see notes below)
+      - OLLAMA_HOST=0.0.0.0
+      - OLLAMA_KEEP_ALIVE=-1
+      - OLLAMA_CONTEXT_LENGTH=32768
+    # group_add:
+    #   - video
+    #   - render
+    networks:
+      - ai-net
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    ports:
+      - 8080:8080
+    volumes:
+      - ./openwebui_data:/app/backend/data
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - WEBUI_SECRET_KEY=change-me-to-a-random-secret
+    networks:
+      - ai-net
+
+networks:
+  ai-net:
+    driver: bridge
